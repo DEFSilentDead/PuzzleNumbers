@@ -1212,7 +1212,7 @@ a.link:hover { text-decoration: underline; }
             <select id="mfs-periodo"><option value="n100">Últimos 100 sorteos</option><option value="y1" selected>Último año</option><option value="y5">Últimos 5 años</option><option value="all">Todo (rango actual)</option></select>
           </div>
           <div class="field"><label for="mfs-boletos">Boletos por sorteo</label>
-            <select id="mfs-boletos"><option value="1">1</option><option value="5" selected>5</option><option value="10">10</option><option value="50">50</option></select>
+            <select id="mfs-boletos"><option value="1">1</option><option value="5" selected>5</option><option value="10">10</option><option value="50">50</option><option value="100">100</option><option value="500">500</option></select>
           </div>
           <div class="field"><label for="mfs-lectura">Morfeo juega según</label>
             <select id="mfs-lectura"><option value="tabla">Tabla completa</option><option value="pareja">Solo pareja</option><option value="opuesto">Solo opuesto</option><option value="final">Solo final</option><option value="texto">Texto (suma UNO)</option></select>
@@ -3236,42 +3236,50 @@ function mulberry32(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function semilla(txt) { let h = 2166136261; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-// N boletos distintos: de las combinaciones cuya suma reduce a `sumas`, o de todas (sumas = null). Mismo concurso → mismos boletos.
+// Recorre N boletos distintos sin crear un arreglo por boleto: `visita(c)` recibe un arreglo ordenado que se reutiliza.
+// De las combinaciones cuya suma reduce a `sumas`, o de todas (sumas = null). Mismo concurso → mismos boletos.
 // Si cumplen al menos el 5 %, se sacan al azar y se descartan las que no cumplen (igual de parejo y mucho más rápido);
 // si son muy pocas, se eligen por su número de orden con mfEspacio.
-function mfsBoletos(g, conc, n, sumas, lect) {
-  const { R, max } = MFS_SPEC[g], out = [];
+function mfsRecorrer(g, conc, n, sumas, lect, visita) {
+  const { R, max } = MFS_SPEC[g];
   const rnd = mulberry32(semilla(`${g}|${conc}|${sumas ? "morfeo|" + lect : "azar"}`));
   const esp = sumas ? mfsEspacio(g, sumas) : null, total = mfsTotal(g);
-  const tope = Math.min(n, esp ? esp.total : Infinity);
+  const tope = Math.min(n, esp ? esp.total : Infinity), vistos = new Set();
+  let hechos = 0;
   if (esp && esp.total / total < 0.05) {
-    const vistos = new Set();
-    while (out.length < tope) { const k = Math.floor(rnd() * esp.total); if (vistos.has(k)) continue; vistos.add(k); out.push(esp.unrank(k)); }
-    return out;
+    while (hechos < tope) { const k = Math.floor(rnd() * esp.total); if (vistos.has(k)) continue; vistos.add(k); hechos++; visita(esp.unrank(k)); }
+    return;
   }
   const ok = sumas ? new Uint8Array(10) : null; if (ok) for (const d of sumas) ok[d] = 1;
-  const pool = Array.from({ length: max }, (_, i) => i + 1);
-  while (out.length < tope) {
+  const pool = new Int32Array(max); for (let i = 0; i < max; i++) pool[i] = i + 1;
+  const c = new Array(R), base = max + 1;
+  while (hechos < tope) {
     // Fisher-Yates parcial: los primeros R del arreglo son una muestra pareja sin repetir
     let s = 0;
     for (let i = 0; i < R; i++) { const j = i + Math.floor(rnd() * (max - i)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; s += pool[i]; }
     if (ok && !ok[raiz(s)]) continue;
-    const c = pool.slice(0, R);
+    for (let i = 0; i < R; i++) c[i] = pool[i];
     for (let i = 1; i < R; i++) { const v = c[i]; let j = i - 1; while (j >= 0 && c[j] > v) { c[j + 1] = c[j]; j--; } c[j + 1] = v; }
-    if (out.some((o) => o.every((v, i) => v === c[i]))) continue;
-    out.push(c);
+    let key = 0; for (let i = 0; i < R; i++) key = key * base + c[i];
+    if (vistos.has(key)) continue;
+    vistos.add(key); hechos++; visita(c);
   }
-  return out;
 }
+function mfsBoletos(g, conc, n, sumas, lect) { const out = []; mfsRecorrer(g, conc, n, sumas, lect, (c) => out.push(c.slice())); return out; }
 // Cuándo paga un boleto (la misma regla que usa Participaciones)
 function premiaAciertos(g, n, conAdic) {
   return g === "chispazo" ? n >= 2 : g === "melate" ? n >= 3 || (n === 2 && conAdic) : n >= 6;
 }
 const MFS = { g: "chispazo", periodo: "y1", boletos: 5, lectura: "tabla", page: 0, size: 20, cache: new Map(), res: null };
-function mfSimular(g, periodo, boletos, lectura) {
+// Se calcula por partes (cede el control cada ~40 ms) para no congelar la página con muchos boletos.
+// `progreso(f)` recibe de 0 a 1; si `cancelado()` da true, se detiene y devuelve null.
+async function mfSimular(g, periodo, boletos, lectura, progreso, cancelado) {
   const key = `${g}|${periodo}|${boletos}|${lectura}`;
   if (MFS.cache.has(key)) return MFS.cache.get(key);
+  const t0 = performance.now();
+  let pausa = t0;
   const G = GAMES[g], k = G.k, { max } = MFS_SPEC[g], T = mfsTotal(g);
+  const marca = new Uint8Array(max + 1);
   const todas = insEra(g).rows, rows = insPeriodo(todas, periodo);
   const lect = Object.fromEntries(MFS_LECT.map((l) => [l.id, { casos: 0, cumple: 0, azar: 0, var: 0 }]));
   const porNum = { casos: 0, cumple: 0, azar: 0, var: 0 };
@@ -3281,6 +3289,12 @@ function mfSimular(g, periodo, boletos, lectura) {
   const bit = [];
   const raizEn = (sumas) => { let c = 0; for (let v = 1; v <= max; v++) if (sumas.includes(raiz(v))) c++; return c / max; };
   for (let i = 0; i < rows.length; i++) {
+    if (performance.now() - pausa > 40) {
+      if (progreso) progreso(i / rows.length);
+      await new Promise((r) => setTimeout(r, 0));
+      if (cancelado && cancelado()) return null;
+      pausa = performance.now();
+    }
     const prev = todas[i + 1]; if (!prev) continue;
     const next = rows[i], part = [...new Set(numsOf(prev, g))].sort((x, y) => x - y), win = numsOf(next, g);
     const sw = raiz(win.reduce((s, v) => s + v, 0)), adic = adicOf(next, g);
@@ -3309,24 +3323,26 @@ function mfSimular(g, periodo, boletos, lectura) {
     const ss = mfsSumas(part, lectura);
     let mejor = null;
     if (ss) {
-      const set = new Set(win);
+      for (const v of win) marca[v] = 1;
       mejor = {};
-      for (const [quien, bol] of [["morfeo", mfsBoletos(g, next[0], boletos, ss, lectura)], ["azar", mfsBoletos(g, next[0], boletos, null)]]) {
+      for (const [quien, sumas] of [["morfeo", ss], ["azar", null]]) {
         const J = jug[quien]; J.sorteos++;
         let best = null;
-        for (const b of bol) {
-          const n = b.filter((v) => set.has(v)).length, conAdic = adic != null && b.includes(adic);
+        mfsRecorrer(g, next[0], boletos, sumas, lectura, (b) => {
+          let n = 0, conAdic = false;
+          for (let j = 0; j < b.length; j++) { n += marca[b[j]]; if (b[j] === adic) conAdic = true; }
           J.boletos++; J.hits[n]++;
           if (premiaAciertos(g, n, conAdic)) J.premio++;
           if (n === k) J.mayor++;
-          if (!best || n > best.n || (n === best.n && conAdic && !best.adic)) best = { b, n, adic: conAdic };
-        }
+          if (!best || n > best.n || (n === best.n && conAdic && !best.adic)) best = { b: b.slice(), n, adic: conAdic };
+        });
         mejor[quien] = best;
       }
+      for (const v of win) marca[v] = 0;
     }
     bit.push({ next, prev, part, sumas: st, combos: st ? mfsEspacio(g, st).total : 0, sw, res, porNumHits, mejor, fila: mfAplicar(part, "tabla") });
   }
-  const out = { g, periodo, boletos, lectura, n: bit.length, lect, porNum, anios: [...anios.entries()].sort((a, b) => a[0] - b[0]), filas, jug, bit, desde: rows.length ? rows[rows.length - 1][1] : null };
+  const out = { g, periodo, boletos, lectura, n: bit.length, lect, porNum, anios: [...anios.entries()].sort((a, b) => a[0] - b[0]), filas, jug, bit, desde: rows.length ? rows[rows.length - 1][1] : null, ms: performance.now() - t0 };
   MFS.cache.set(key, out);
   return out;
 }
@@ -3353,13 +3369,21 @@ function mfsPredicciones() {
   });
   $("mfs-pred").innerHTML = cards.join("");
 }
-function mfsRender() {
+let MFS_TURNO = 0;
+async function mfsRender() {
   if ($("view-morfeo").hidden) return;
   mfsPredicciones();
-  const out = $("mfs-salida"), g = MFS.g;
+  const out = $("mfs-salida"), g = MFS.g, turno = ++MFS_TURNO;
   if (insEra(g).rows.length < 3) { out.innerHTML = `<p class="hint">No hay suficientes sorteos de ${GAMES[g].name} en el histórico.</p>`; return; }
-  const t0 = performance.now();
-  const S = (MFS.res = mfSimular(g, MFS.periodo, MFS.boletos, MFS.lectura));
+  const aviso = (f) => { const p = $("mfs-prog"); if (p && turno === MFS_TURNO) p.textContent = `Simulando ${MFS.boletos.toLocaleString("es-MX")} boleto${MFS.boletos === 1 ? "" : "s"} por jugador en cada sorteo… ${Math.round(f * 100)} %`; };
+  if (!MFS.cache.has(`${g}|${MFS.periodo}|${MFS.boletos}|${MFS.lectura}`)) {
+    if (!$("mfs-prog")) out.insertAdjacentHTML("afterbegin", `<p class="msg" id="mfs-prog" role="status"></p>`);
+    aviso(0);
+    [...out.children].forEach((c) => { if (c.id !== "mfs-prog") c.style.opacity = ".45"; });
+  }
+  const S = await mfSimular(g, MFS.periodo, MFS.boletos, MFS.lectura, aviso, () => turno !== MFS_TURNO);
+  if (!S || turno !== MFS_TURNO) return; // llegó otro cambio mientras se calculaba
+  MFS.res = S;
   const G = GAMES[g], k = G.k, L = S.lect[MFS.lectura], nomL = MFS_LECT.find((l) => l.id === MFS.lectura).nombre;
   const dif = L.casos ? (100 * (L.cumple - L.azar)) / L.casos : 0;
   const M = S.jug.morfeo, A = S.jug.azar;
@@ -3408,7 +3432,7 @@ function mfsRender() {
   // Bitácora
   h += `<span class="lbl-sm">Bitácora sorteo por sorteo</span><div class="tbl-wrap"><table class="mfs-tbl"><thead><tr><th>Concurso</th><th>Participantes</th><th>Predicción</th><th>Ganadores</th><th>Lecturas</th><th class="r">Por número</th><th>Mejor boleto</th></tr></thead><tbody id="mfs-bit"></tbody></table></div>
     <div class="list-head"><span class="hint" id="mfs-info"></span><div class="pager"><button class="btn" type="button" id="mfs-prev">‹ Más recientes</button><button class="btn" type="button" id="mfs-next">Anteriores ›</button></div></div>
-    <p class="hint">Lecturas: T = tabla completa, P = pareja, O = opuesto, F = final, Tx = texto. En naranja con ✓, se cumplió; en gris, no; tenue y punteado, no había regla. Mejor boleto: los aciertos del mejor boleto de cada jugador. Usa la interpretación provisional: participantes = ganadores del sorteo anterior; resultado = reducción de la suma de los ganadores. Tarda ${Math.round(performance.now() - t0)} ms en calcularse.</p>`;
+    <p class="hint">Lecturas: T = tabla completa, P = pareja, O = opuesto, F = final, Tx = texto. En naranja con ✓, se cumplió; en gris, no; tenue y punteado, no había regla. Mejor boleto: los aciertos del mejor boleto de cada jugador. Usa la interpretación provisional: participantes = ganadores del sorteo anterior; resultado = reducción de la suma de los ganadores. Se calculó en ${S.ms < 1000 ? `${Math.round(S.ms)} ms` : `${(S.ms / 1000).toLocaleString("es-MX", { maximumFractionDigits: 1 })} s`}.</p>`;
   out.innerHTML = h;
   mfsBitacora();
 }
@@ -3452,8 +3476,7 @@ function tipMfs(x) {
 for (const [id, campo, num] of [["mfs-sorteo", "g"], ["mfs-periodo", "periodo"], ["mfs-boletos", "boletos", true], ["mfs-lectura", "lectura"]]) {
   $(id).addEventListener("change", () => {
     MFS[campo] = num ? Number($(id).value) : $(id).value; MFS.page = 0; tipHide();
-    $("mfs-salida").style.opacity = ".5"; // da tiempo a pintar «calculando» antes del cálculo
-    setTimeout(() => { mfsRender(); $("mfs-salida").style.opacity = ""; }, 30);
+    mfsRender();
   });
 }
 $("mfs-salida").addEventListener("click", (e) => {
