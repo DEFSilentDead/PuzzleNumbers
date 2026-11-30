@@ -392,6 +392,32 @@ tr.top td { font-weight: 700; }
 .bar-tip { cursor: pointer; height: 10px; border-radius: 5px; }
 .bar-tip:hover, .bar-tip.tip-on { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--accent-soft); }
 
+/* Proyecto Morfeo: simulación diaria */
+.mfs-h { margin: 6px 0 0; font-size: 15px; color: var(--head); }
+.mfs-pred { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px; }
+.mfs-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card-solid); min-width: 0; }
+.mfs-card .k { font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mfs-card .k b { color: var(--head); font-size: 14px; }
+.mfs-card .balls { flex-wrap: wrap; }
+.mfs-card .btn { align-self: flex-start; margin-top: 4px; }
+.mfs-card .mf-set { margin: 0; }
+.mfs-controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 10px; align-items: end; }
+.mfs-ok, .mfs-no, .mfs-na { display: inline-block; min-width: 22px; text-align: center; font-size: 11.5px; font-weight: 700; padding: 2px 6px; border-radius: 99px; margin: 1px 2px 1px 0; white-space: nowrap; }
+.mfs-ok { background: var(--mark-soft); color: var(--mark); }
+.mfs-no { background: var(--sunk); color: var(--muted); }
+.mfs-na { color: var(--muted); opacity: .55; box-shadow: inset 0 0 0 1px var(--line); border: 1px dashed transparent; }
+.mfs-tbl td { vertical-align: middle; }
+.mfs-tbl th { white-space: normal; }
+.mfs-tbl td + td, .mfs-tbl th + th { padding-left: 14px; }
+.mfs-tbl td:first-child { white-space: normal; min-width: 130px; }
+.mfs-tbl details summary { margin-bottom: 6px; }
+.mfs-tbl td .balls { flex-wrap: nowrap; }
+.mfs-tbl .ball { width: 24px; height: 24px; font-size: 11px; }
+.mfs-tbl .mf-r { width: 20px; height: 20px; font-size: 11px; }
+.mfs-concl { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); max-width: 90ch; }
+.mfs-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
+.mfs-grid2 > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
 /* Proyecto Morfeo: calculadora según la ley */
 .mc-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 @media (max-width: 520px) { .mc-part { grid-template-columns: minmax(0, 1fr); } }
@@ -1058,7 +1084,7 @@ a.link:hover { text-decoration: underline; }
         <span class="chip-date">Versión provisional · en revisión</span>
       </div>
 
-      <p class="msg">Estas reglas todavía están en revisión con el doctor: hay puntos que no están claros y algunas diferencias entre sus documentos (abajo, en «Por aclarar»). Por ahora la página solo las describe; todavía no las aplica a la calculadora.</p>
+      <p class="msg">Estas reglas todavía están en revisión con el doctor: hay puntos que no están claros y algunas diferencias entre sus documentos (abajo, en «Por aclarar»). Mientras tanto, el verificador, la calculadora y la simulación diaria usan una interpretación provisional y prueban varias lecturas a la vez.</p>
 
       <section class="panel gsec" id="mf-conceptos">
         <h2>1. Reducir un número</h2>
@@ -1172,15 +1198,27 @@ a.link:hover { text-decoration: underline; }
         </div>
       </section>
 
-      <section class="panel gsec" id="mf-historico">
-        <h2>¿Qué tan seguido se ha cumplido?</h2>
-        <p>Prueba la ley con todo el histórico: en cada sorteo toma como participantes los ganadores del sorteo anterior y revisa si el siguiente cumplió. Compara el resultado con lo que se esperaría por puro azar.</p>
-        <div class="mf-cargar">
-          <select id="mf-h-sorteo" aria-label="Sorteo"><option value="chispazo">Chispazo</option><option value="melate">Melate</option><option value="revancha">Revancha</option><option value="revanchita">Revanchita</option></select>
-          <select id="mf-h-fuente" aria-label="Resultados según"><option value="tabla">Tabla del Excel</option><option value="texto">Texto (solo suma UNO)</option></select>
-          <button class="btn primary" type="button" id="mf-h-calc">Calcular</button>
+      <section class="panel gsec" id="mf-sim">
+        <h2>Simulación diaria de la ley</h2>
+        <p>Con cada sorteo, la página toma sus ganadores como participantes, aplica la ley al siguiente concurso y, cuando sale el resultado, revisa si se cumplió. También simula dos jugadores con la misma cantidad de boletos: <b>Morfeo</b> juega combinaciones que cumplen la ley y <b>Azar</b> juega combinaciones cualquiera. Se actualiza sola con cada resultado nuevo.</p>
+        <h3 class="mfs-h">Próximas predicciones</h3>
+        <div class="mfs-pred" id="mfs-pred"></div>
+        <h3 class="mfs-h">¿Se ha cumplido?</h3>
+        <div class="mfs-controles">
+          <div class="field"><label for="mfs-sorteo">Sorteo</label>
+            <select id="mfs-sorteo"><option value="chispazo">Chispazo</option><option value="melate">Melate</option><option value="revancha">Revancha</option><option value="revanchita">Revanchita</option></select>
+          </div>
+          <div class="field"><label for="mfs-periodo">Periodo</label>
+            <select id="mfs-periodo"><option value="n100">Últimos 100 sorteos</option><option value="y1" selected>Último año</option><option value="y5">Últimos 5 años</option><option value="all">Todo (rango actual)</option></select>
+          </div>
+          <div class="field"><label for="mfs-boletos">Boletos por sorteo</label>
+            <select id="mfs-boletos"><option value="1">1</option><option value="5" selected>5</option><option value="10">10</option><option value="50">50</option></select>
+          </div>
+          <div class="field"><label for="mfs-lectura">Morfeo juega según</label>
+            <select id="mfs-lectura"><option value="tabla">Tabla completa</option><option value="pareja">Solo pareja</option><option value="opuesto">Solo opuesto</option><option value="final">Solo final</option><option value="texto">Texto (suma UNO)</option></select>
+          </div>
         </div>
-        <div id="mf-h-salida"></div>
+        <div id="mfs-salida" aria-live="polite"></div>
       </section>
 
       <section class="panel gsec" id="mf-reglas">
@@ -1256,7 +1294,7 @@ a.link:hover { text-decoration: underline; }
           <li><b>¿Qué significan «puro», «opuesto» y «por dos / entre dos»?</b> ¿Por qué el opuesto de TRES, SEIS y NUEVE es 5? ¿Y por qué NUEVE tiene dos versiones?</li>
           <li><b>¿Para qué sorteos aplica</b> y en cuántos sorteos se debe cumplir?</li>
         </ul>
-        <p class="hint">Cuando estén aclaradas, la página podrá aplicar la ley a tus números, filtrar las combinaciones de la calculadora y medir contra el histórico qué tanto se ha cumplido.</p>
+        <p class="hint">Cuando estén aclaradas, se ajustan el verificador, la calculadora y la simulación diaria. Mientras, la simulación compara varias lecturas (tabla completa, cada grupo, el texto y por número) para ver si alguna se sostiene.</p>
       </section>
 
       <p class="note">Los sorteos de Lotería Nacional son aleatorios: cada combinación tiene la misma probabilidad. Esta sección documenta un método de numerología para estudiarlo; no es una garantía de premio.</p>
@@ -1317,6 +1355,7 @@ a.link:hover { text-decoration: underline; }
         <button type="button" data-goto="g-resultados">Resultados y listado</button>
         <button type="button" data-goto="g-historico">Histórico</button>
         <button type="button" data-goto="g-participaciones">Participaciones</button>
+        <button type="button" data-goto="g-morfeo">Morfeo e Insights</button>
         <button type="button" data-goto="g-ajustes">Menú y tema</button>
         <button type="button" data-goto="g-faq">Preguntas frecuentes</button>
       </nav>
@@ -1455,6 +1494,18 @@ a.link:hover { text-decoration: underline; }
           <li><b>Por persona</b> suma lo que puso cada quien y le reparte los premios en proporción a lo que aportó en cada jugada.</li>
           <li>El concurso se propone solo: el siguiente al último del histórico. Revísalo en tu boleto.</li>
           <li>Para corregir una jugada, bórrala y vuelve a registrarla.</li>
+        </ul>
+      </section>
+
+      <section class="panel gsec" id="g-morfeo">
+        <h2>Proyecto Morfeo e Insights</h2>
+        <ul class="tips">
+          <li><span class="ui">Proyecto Morfeo</span> explica la ley del doctor y la aplica: el <b>verificador</b> la revisa paso a paso con tus números y la <b>calculadora</b> lista todas las combinaciones que la cumplen.</li>
+          <li><b>Simulación diaria:</b> con cada resultado nuevo, toma los ganadores del último sorteo de Chispazo, Melate, Revancha y Revanchita, y predice el siguiente. Arriba están las <b>próximas predicciones</b>; <span class="ui">Ver combinaciones</span> las abre en la calculadora.</li>
+          <li>En <b>¿Se ha cumplido?</b> eliges sorteo, periodo, boletos por sorteo y la lectura de la ley. Verás qué tan seguido se cumplió cada lectura contra el puro azar, por año, y una <b>bitácora</b> sorteo por sorteo.</li>
+          <li>Los dos jugadores simulados, <b>Morfeo</b> (combinaciones que cumplen la ley) y <b>Azar</b>, juegan los mismos sorteos con la misma cantidad de boletos, para comparar aciertos y premios.</li>
+          <li><span class="ui">Insights</span> muestra qué es lo más común que sale en cada sorteo (pares y nones, sumas, números seguidos, premio mayor) contra lo esperado por azar.</li>
+          <li>Pasa el cursor o toca las barras y las combinaciones para ver el detalle y la probabilidad.</li>
         </ul>
       </section>
 
@@ -2691,6 +2742,7 @@ function route() {
   $("view-morfeo").hidden = v !== "morfeo";
   $("view-insights").hidden = v !== "insights";
   if (v === "insights") renderInsights();
+  if (v === "morfeo") mfsRender();
   if (v === "participaciones") ptEntrar();
   if (v === "reglas") renderRules();
   document.querySelectorAll(".nav a").forEach((a) => (a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -2788,7 +2840,7 @@ function ptEvaluar(p) {
       const a = adicOf(row, g);
       const conAdic = a != null && p.numeros.includes(a);
       const n = hits.length;
-      const prem = g === "chispazo" ? n >= 2 : g === "melate" ? n >= 3 || (n === 2 && conAdic) : n >= 6;
+      const prem = premiaAciertos(g, n, conAdic);
       out.push({ g, hits: new Set(hits), adic: conAdic ? a : null, texto: `${GAMES[g].name}: ${n} acierto${n === 1 ? "" : "s"}${conAdic ? " + adicional" : ""}`, prem });
     }
   }
@@ -3152,43 +3204,269 @@ $("view-morfeo").addEventListener("click", (e) => {
   mfVerificar();
 });
 
-/* Comprobación con todo el histórico: los ganadores de cada sorteo son los participantes del siguiente */
-function mfHistorico() {
-  const g = $("mf-h-sorteo").value, fuente = $("mf-h-fuente").value, rows = rowsOf(g), k = GAMES[g].k;
-  const out = $("mf-h-salida");
-  if (rows.length < 50) { out.innerHTML = `<p class="hint">No hay suficientes sorteos de ${GAMES[g].name} en el histórico.</p>`; return; }
-  const base = Array(10).fill(0);
-  for (const r of rows) base[raiz(r.slice(2, 2 + k).reduce((s, v) => s + (v || 0), 0))]++;
-  const N = rows.length;
-  let casos = 0, cumple = 0, esperado = 0, sinFila = 0;
-  const porFila = new Map();
-  for (let i = 0; i < rows.length - 1; i++) {
-    const prev = rows[i + 1].slice(2, 2 + k), next = rows[i].slice(2, 2 + k);
-    const a = mfAplicar(prev, fuente);
-    if (!a.esperado) { sinFila++; continue; }
-    const ok = a.esperado.includes(raiz(next.reduce((s, v) => s + v, 0)));
-    const pAzar = a.esperado.reduce((s, d) => s + base[d], 0) / N;
-    casos++; if (ok) cumple++; esperado += pAzar;
-    const key = fuente === "texto" ? `UNO con ${a.con}` : `${MF_NOMBRE[a.r]} con ${a.con}`;
-    const f = porFila.get(key) || { casos: 0, cumple: 0, azar: 0 };
-    f.casos++; if (ok) f.cumple++; f.azar += pAzar;
-    porFila.set(key, f);
-  }
-  if (!casos) { out.innerHTML = `<p class="hint">Ningún sorteo cumplió las condiciones para aplicar la ley.</p>`; return; }
-  const pc = (x, n) => (n ? ((100 * x) / n).toFixed(1) + " %" : "—");
-  const dif = (100 * cumple) / casos - (100 * esperado) / casos;
-  let h = `<div class="cards4" style="margin-top:6px">
-    <div class="hcard"><span class="k">Sorteos donde aplicó</span><span class="v">${casos.toLocaleString("es-MX")}</span><span class="s">${sinFila.toLocaleString("es-MX")} sin fila aplicable</span></div>
-    <div class="hcard"><span class="k">Se cumplió</span><span class="v">${pc(cumple, casos)}</span><span class="s">${cumple.toLocaleString("es-MX")} veces</span></div>
-    <div class="hcard"><span class="k">Esperado por puro azar</span><span class="v">${pc(esperado, casos)}</span><span class="s">con las mismas sumas elegidas al azar</span></div>
-    <div class="hcard"><span class="k">Diferencia</span><span class="v ${dif >= 0 ? "pos" : "neg"}">${dif >= 0 ? "+" : "−"}${Math.abs(dif).toFixed(1)} pts</span><span class="s">${Math.abs(dif) < 2 ? "prácticamente igual al azar" : dif > 0 ? "por encima del azar" : "por debajo del azar"}</span></div>
-  </div>`;
-  h += `<div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Fila</th><th class="r">Casos</th><th class="r">Se cumplió</th><th class="r">Azar</th></tr></thead><tbody>` +
-    [...porFila.entries()].sort((a, b) => b[1].casos - a[1].casos).map(([key, f]) => `<tr><td>${key}</td><td class="r num-c">${f.casos.toLocaleString("es-MX")}</td><td class="r num-c">${pc(f.cumple, f.casos)}</td><td class="r num-c">${pc(f.azar, f.casos)}</td></tr>`).join("") +
-    `</tbody></table></div><p class="hint">Usa la interpretación provisional: participantes = ganadores del sorteo anterior; resultado = reducción de la suma de los ganadores siguientes. Cuando el doctor confirme la forma exacta, se ajusta.</p>`;
-  out.innerHTML = h;
+/* ---------- Proyecto Morfeo: simulación diaria ----------
+   Los ganadores de cada sorteo son los participantes del siguiente. No se guarda nada: el registro se rehace
+   con el histórico cada vez que llegan resultados, y los boletos simulados usan una semilla fija por concurso. */
+// MFSIM START
+const MFS_LECT = [
+  { id: "tabla", nombre: "Tabla completa", desc: "pareja + opuesto + final", corto: "T" },
+  { id: "pareja", nombre: "Solo pareja", desc: "primer grupo de la fila", corto: "P" },
+  { id: "opuesto", nombre: "Solo opuesto", desc: "segundo grupo de la fila", corto: "O" },
+  { id: "final", nombre: "Solo final", desc: "tercer grupo de la fila", corto: "F" },
+  { id: "texto", nombre: "Texto (suma UNO)", desc: "solo cuando los participantes suman UNO", corto: "Tx" },
+];
+const MFS_SPEC = { chispazo: { R: 5, max: 28 }, melate: { R: 6, max: 56 }, revancha: { R: 6, max: 56 }, revanchita: { R: 6, max: 56 } };
+// Sumas que predice una lectura de la ley (null si no hay regla)
+function mfsSumas(part, lect) {
+  if (lect === "texto") return mfAplicar(part, "texto").esperado;
+  const a = mfAplicar(part, "tabla");
+  if (!a.detalle) return null;
+  if (lect === "tabla") return a.esperado;
+  const d = a.detalle;
+  return [...new Set(lect === "pareja" ? d.p : lect === "opuesto" ? d.o : d.f)];
 }
-$("mf-h-calc").addEventListener("click", mfHistorico);
+const MFS_ESP = new Map();
+function mfsEspacio(g, sumas) {
+  const { R, max } = MFS_SPEC[g], key = `${R}-${max}:${[...sumas].sort().join("")}`;
+  if (!MFS_ESP.has(key)) MFS_ESP.set(key, mfEspacio(Array.from({ length: max }, (_, i) => i + 1), R, sumas));
+  return MFS_ESP.get(key);
+}
+function mfsTotal(g) { const { R, max } = MFS_SPEC[g]; return cnum(max, R); }
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function semilla(txt) { let h = 2166136261; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// N boletos distintos: de las combinaciones cuya suma reduce a `sumas`, o de todas (sumas = null). Mismo concurso → mismos boletos.
+// Si cumplen al menos el 5 %, se sacan al azar y se descartan las que no cumplen (igual de parejo y mucho más rápido);
+// si son muy pocas, se eligen por su número de orden con mfEspacio.
+function mfsBoletos(g, conc, n, sumas, lect) {
+  const { R, max } = MFS_SPEC[g], out = [];
+  const rnd = mulberry32(semilla(`${g}|${conc}|${sumas ? "morfeo|" + lect : "azar"}`));
+  const esp = sumas ? mfsEspacio(g, sumas) : null, total = mfsTotal(g);
+  const tope = Math.min(n, esp ? esp.total : Infinity);
+  if (esp && esp.total / total < 0.05) {
+    const vistos = new Set();
+    while (out.length < tope) { const k = Math.floor(rnd() * esp.total); if (vistos.has(k)) continue; vistos.add(k); out.push(esp.unrank(k)); }
+    return out;
+  }
+  const ok = sumas ? new Uint8Array(10) : null; if (ok) for (const d of sumas) ok[d] = 1;
+  const pool = Array.from({ length: max }, (_, i) => i + 1);
+  while (out.length < tope) {
+    // Fisher-Yates parcial: los primeros R del arreglo son una muestra pareja sin repetir
+    let s = 0;
+    for (let i = 0; i < R; i++) { const j = i + Math.floor(rnd() * (max - i)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; s += pool[i]; }
+    if (ok && !ok[raiz(s)]) continue;
+    const c = pool.slice(0, R);
+    for (let i = 1; i < R; i++) { const v = c[i]; let j = i - 1; while (j >= 0 && c[j] > v) { c[j + 1] = c[j]; j--; } c[j + 1] = v; }
+    if (out.some((o) => o.every((v, i) => v === c[i]))) continue;
+    out.push(c);
+  }
+  return out;
+}
+// Cuándo paga un boleto (la misma regla que usa Participaciones)
+function premiaAciertos(g, n, conAdic) {
+  return g === "chispazo" ? n >= 2 : g === "melate" ? n >= 3 || (n === 2 && conAdic) : n >= 6;
+}
+const MFS = { g: "chispazo", periodo: "y1", boletos: 5, lectura: "tabla", page: 0, size: 20, cache: new Map(), res: null };
+function mfSimular(g, periodo, boletos, lectura) {
+  const key = `${g}|${periodo}|${boletos}|${lectura}`;
+  if (MFS.cache.has(key)) return MFS.cache.get(key);
+  const G = GAMES[g], k = G.k, { max } = MFS_SPEC[g], T = mfsTotal(g);
+  const todas = insEra(g).rows, rows = insPeriodo(todas, periodo);
+  const lect = Object.fromEntries(MFS_LECT.map((l) => [l.id, { casos: 0, cumple: 0, azar: 0, var: 0 }]));
+  const porNum = { casos: 0, cumple: 0, azar: 0, var: 0 };
+  const anios = new Map(), filas = new Map();
+  const jugador = () => ({ sorteos: 0, boletos: 0, hits: new Array(k + 1).fill(0), premio: 0, mayor: 0 });
+  const jug = { morfeo: jugador(), azar: jugador() };
+  const bit = [];
+  const raizEn = (sumas) => { let c = 0; for (let v = 1; v <= max; v++) if (sumas.includes(raiz(v))) c++; return c / max; };
+  for (let i = 0; i < rows.length; i++) {
+    const prev = todas[i + 1]; if (!prev) continue;
+    const next = rows[i], part = [...new Set(numsOf(prev, g))].sort((x, y) => x - y), win = numsOf(next, g);
+    const sw = raiz(win.reduce((s, v) => s + v, 0)), adic = adicOf(next, g);
+    const res = {};
+    for (const l of MFS_LECT) {
+      const sumas = mfsSumas(part, l.id);
+      if (!sumas) { res[l.id] = null; continue; }
+      const p = mfsEspacio(g, sumas).total / T, ok = sumas.includes(sw), a = lect[l.id];
+      a.casos++; a.azar += p; a.var += p * (1 - p); if (ok) a.cumple++;
+      res[l.id] = ok;
+      if (l.id === lectura) {
+        const y = Math.floor(next[1] / 10000), e = anios.get(y) || { casos: 0, cumple: 0, azar: 0, var: 0 };
+        e.casos++; e.azar += p; e.var += p * (1 - p); if (ok) e.cumple++; anios.set(y, e);
+        const ap = mfAplicar(part, lectura === "texto" ? "texto" : "tabla"), fk = `${MF_NOMBRE[ap.r]} con ${ap.con}`;
+        const f = filas.get(fk) || { casos: 0, cumple: 0, azar: 0 }; f.casos++; f.azar += p; if (ok) f.cumple++; filas.set(fk, f);
+      }
+    }
+    // Lectura por número: cada ganador, uno por uno, contra las sumas de la tabla completa
+    const st = mfsSumas(part, "tabla");
+    let porNumHits = null;
+    if (st) {
+      const q = raizEn(st); porNumHits = win.filter((v) => st.includes(raiz(v))).length;
+      porNum.casos += k; porNum.cumple += porNumHits; porNum.azar += k * q; porNum.var += k * q * (1 - q);
+    }
+    // Boletos simulados (solo en los sorteos donde la lectura elegida da regla, para comparar parejo)
+    const ss = mfsSumas(part, lectura);
+    let mejor = null;
+    if (ss) {
+      const set = new Set(win);
+      mejor = {};
+      for (const [quien, bol] of [["morfeo", mfsBoletos(g, next[0], boletos, ss, lectura)], ["azar", mfsBoletos(g, next[0], boletos, null)]]) {
+        const J = jug[quien]; J.sorteos++;
+        let best = null;
+        for (const b of bol) {
+          const n = b.filter((v) => set.has(v)).length, conAdic = adic != null && b.includes(adic);
+          J.boletos++; J.hits[n]++;
+          if (premiaAciertos(g, n, conAdic)) J.premio++;
+          if (n === k) J.mayor++;
+          if (!best || n > best.n || (n === best.n && conAdic && !best.adic)) best = { b, n, adic: conAdic };
+        }
+        mejor[quien] = best;
+      }
+    }
+    bit.push({ next, prev, part, sumas: st, combos: st ? mfsEspacio(g, st).total : 0, sw, res, porNumHits, mejor, fila: mfAplicar(part, "tabla") });
+  }
+  const out = { g, periodo, boletos, lectura, n: bit.length, lect, porNum, anios: [...anios.entries()].sort((a, b) => a[0] - b[0]), filas, jug, bit, desde: rows.length ? rows[rows.length - 1][1] : null };
+  MFS.cache.set(key, out);
+  return out;
+}
+// MFSIM END
+
+const mfsPct = (x, n) => (n ? pctTxt(x / n) : "—");
+function mfsZ(a) { return a.var > 0 ? (a.cumple - a.azar) / Math.sqrt(a.var) : 0; }
+function mfsPredicciones() {
+  const cards = Object.keys(MFS_SPEC).map((g) => {
+    const row = rowsOf(g)[0]; if (!row) return "";
+    const part = [...new Set(numsOf(row, g))].sort((x, y) => x - y), a = mfAplicar(part, "tabla");
+    const prox = proximosSorteos(g, row)[0];
+    const esp = a.esperado ? mfsEspacio(g, a.esperado) : null, T = mfsTotal(g);
+    return `<div class="mfs-card">
+      <span class="k"><b>${GAMES[g].name} #${row[0] + 1}</b><span>${prox ? prox.cuando : ""}${prox && prox.pasado ? " · por publicar" : " · pendiente"}</span></span>
+      <span class="hint">Participantes: ganadores del #${row[0]} (${fechaHora(g, row)})</span>
+      <div class="balls" data-tip="combo:${g}:${part.join("-")}" tabindex="0">${part.map((v) => `<span class="ball">${hpad(v, g)}</span>`).join("")}</div>
+      ${a.esperado
+        ? `<span class="hint">Fila <b>${MF_NOMBRE[a.r]} con ${a.con}</b>: la suma de los ganadores debería reducir a</span><div class="mf-set">${mfChips(a.esperado)}</div>
+           <span class="hint">${esp.total.toLocaleString("es-MX")} de ${T.toLocaleString("es-MX")} combinaciones cumplen (${pctTxt(esp.total / T)})</span>
+           <button class="btn sm primary" type="button" data-mfs-ver="${g}">Ver combinaciones</button>`
+        : `<span class="hint">${a.motivo}</span>`}
+    </div>`;
+  });
+  $("mfs-pred").innerHTML = cards.join("");
+}
+function mfsRender() {
+  if ($("view-morfeo").hidden) return;
+  mfsPredicciones();
+  const out = $("mfs-salida"), g = MFS.g;
+  if (insEra(g).rows.length < 3) { out.innerHTML = `<p class="hint">No hay suficientes sorteos de ${GAMES[g].name} en el histórico.</p>`; return; }
+  const t0 = performance.now();
+  const S = (MFS.res = mfSimular(g, MFS.periodo, MFS.boletos, MFS.lectura));
+  const G = GAMES[g], k = G.k, L = S.lect[MFS.lectura], nomL = MFS_LECT.find((l) => l.id === MFS.lectura).nombre;
+  const dif = L.casos ? (100 * (L.cumple - L.azar)) / L.casos : 0;
+  const M = S.jug.morfeo, A = S.jug.azar;
+  // Tarjetas
+  let h = `<div class="cards4">
+    <div class="hcard hl"><span class="k">Sorteos simulados</span><span class="v">${S.n.toLocaleString("es-MX")}</span><span class="s">${S.desde ? `del ${fdate(S.desde)} al ${fdate(S.bit[0] ? S.bit[0].next[1] : S.desde)}` : ""}</span></div>
+    <div class="hcard"><span class="k">${nomL}: se cumplió</span><span class="v">${mfsPct(L.cumple, L.casos)}</span><span class="s">${L.cumple.toLocaleString("es-MX")} de ${L.casos.toLocaleString("es-MX")} sorteos con regla</span></div>
+    <div class="hcard"><span class="k">Esperado por puro azar</span><span class="v">${mfsPct(L.azar, L.casos)}</span><span class="s">diferencia ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toFixed(1)} pts · ${insVeredicto(mfsZ(L)).replace(/^no, /, "")}</span></div>
+    <div class="hcard"><span class="k">Boletos con premio</span><span class="v">${mfsPct(M.premio, M.boletos)} <small class="hint">vs ${mfsPct(A.premio, A.boletos)}</small></span><span class="s">Morfeo vs Azar · ${M.boletos.toLocaleString("es-MX")} boletos cada uno</span></div>
+  </div>`;
+  // Lecturas
+  const filaLect = (nombre, desc, a, unidad) => {
+    const d = a.casos ? (100 * (a.cumple - a.azar)) / a.casos : 0;
+    return `<tr><td><b>${nombre}</b><br><span class="hint">${desc}</span></td><td class="r num-c">${a.casos.toLocaleString("es-MX")}${unidad ? `<br><span class="hint">${unidad}</span>` : ""}</td><td class="r num-c">${mfsPct(a.cumple, a.casos)}</td><td class="r">${mfsPct(a.azar, a.casos)}</td><td class="r ${d >= 0 ? "" : ""}">${a.casos ? `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}` : "—"}</td><td>${a.casos ? insVeredicto(mfsZ(a)) : "sin casos"}</td></tr>`;
+  };
+  h += `<span class="lbl-sm">Cada lectura de la ley</span><div class="tbl-wrap"><table class="mfs-tbl"><thead><tr><th>Lectura</th><th class="r">Casos</th><th class="r">Se cumplió</th><th class="r">Azar</th><th class="r">Pts</th><th>¿Es raro?</th></tr></thead><tbody>` +
+    MFS_LECT.map((l) => filaLect(l.nombre, l.desc, S.lect[l.id])).join("") +
+    filaLect("Por número", "cada ganador, uno por uno, reduce a una suma de la tabla completa", S.porNum, "números") +
+    `</tbody></table></div><div class="mfs-grid2">`;
+  // Evolución por año
+  const maxY = Math.max(0.01, ...S.anios.map(([, e]) => Math.max(e.cumple / e.casos, e.azar / e.casos)));
+  h += `<div><span class="lbl-sm">${nomL}: por año <span class="hint">(barra: se cumplió · línea: azar)</span></span>` +
+    (S.anios.length ? S.anios.map(([y, e]) => `<div class="ins-row" data-tip="mfs:anio:${y}" tabindex="0" role="img" aria-label="${y}: ${mfsPct(e.cumple, e.casos)}; azar ${mfsPct(e.azar, e.casos)}">
+      <span class="ins-lab">${y} <span class="hint">· ${e.casos}</span></span>
+      <span class="ins-track"><span class="ins-fill" style="width:${((e.cumple / e.casos) / maxY) * 100}%"></span><span class="ins-exp" style="left:${((e.azar / e.casos) / maxY) * 100}%"></span></span>
+      <span class="ins-val">${mfsPct(e.cumple, e.casos)}</span></div>`).join("") : `<p class="hint">Esta lectura no tuvo regla en el periodo.</p>`) +
+    `</div>`;
+  // Jugadores
+  const fila = (txt, f) => `<tr><td>${txt}</td><td class="r num-c">${f(M)}</td><td class="r num-c">${f(A)}</td></tr>`;
+  const conN = (J, n) => J.hits.slice(n).reduce((s, x) => s + x, 0);
+  const cuenta = (x, J) => `${x.toLocaleString("es-MX")} <span class="hint">(${mfsPct(x, J.boletos)})</span>`;
+  let tj = fila("Sorteos jugados", (J) => J.sorteos.toLocaleString("es-MX")) + fila("Boletos", (J) => J.boletos.toLocaleString("es-MX"));
+  for (let n = 2; n < k; n++) tj += fila(`Con ${n} o más aciertos`, (J) => cuenta(conN(J, n), J));
+  tj += fila(`Con premio${g === "melate" ? " (incluye 2 + adicional)" : g === "chispazo" ? " (2 o más)" : " (solo 6 aciertos)"}`, (J) => cuenta(J.premio, J));
+  tj += fila(`Premio mayor (${k} aciertos)`, (J) => J.mayor.toLocaleString("es-MX"));
+  const pM = M.boletos ? M.premio / M.boletos : 0, pA = A.boletos ? A.premio / A.boletos : 0, pp = (M.premio + A.premio) / Math.max(1, M.boletos + A.boletos);
+  const zJ = M.boletos && pp > 0 && pp < 1 ? (pM - pA) / Math.sqrt(pp * (1 - pp) * (2 / M.boletos)) : 0;
+  const cumpleTxt = !L.casos ? "Esta lectura no tuvo regla en el periodo, así que no se pudo jugar." :
+    `La lectura «${nomL}» se cumplió en el ${mfsPct(L.cumple, L.casos)} de los sorteos, y por puro azar se esperaba el ${mfsPct(L.azar, L.casos)}: ${Math.abs(mfsZ(L)) < 2 ? "la diferencia es la normal por azar" : Math.abs(mfsZ(L)) < 3 ? "algo alejada, pero puede pasar por azar" : mfsZ(L) > 0 ? "se cumple más de lo que suele pasar por azar" : "se cumple menos de lo que suele pasar por azar"}. ` +
+    `Con ${MFS.boletos} boleto${MFS.boletos === 1 ? "" : "s"} por sorteo, Morfeo obtuvo premio en el ${pctTxt(pM)} de sus boletos y Azar en el ${pctTxt(pA)}: ${Math.abs(zJ) < 2 ? "la diferencia es la normal entre dos jugadores al azar" : zJ > 0 ? "Morfeo va arriba más de lo que suele pasar por azar" : "Azar va arriba más de lo que suele pasar por azar"}. ` +
+    `Que la suma cumpla la ley no dice qué números saldrán: cumplir la ley no sube los aciertos.`;
+  h += `<div><span class="lbl-sm">Conclusión</span><p class="mfs-concl">${cumpleTxt}</p></div></div>
+    <div class="mfs-grid2"><div><span class="lbl-sm">Boletos simulados: Morfeo vs Azar</span><div class="tbl-wrap"><table class="mfs-tbl"><thead><tr><th></th><th class="r">Morfeo</th><th class="r">Azar</th></tr></thead><tbody>${tj}</tbody></table></div>
+    <p class="hint">Morfeo juega combinaciones que cumplen «${nomL}»; Azar, combinaciones cualquiera. Los dos juegan en los mismos sorteos y los boletos no cambian al recargar.</p></div>
+    <div><details open><summary class="lbl-sm" style="cursor:pointer">${nomL}: por fila de la tabla</summary><div class="tbl-wrap"><table class="mfs-tbl"><thead><tr><th>Fila</th><th class="r">Casos</th><th class="r">Se cumplió</th><th class="r">Azar</th></tr></thead><tbody>${[...S.filas.entries()].sort((a, b) => b[1].casos - a[1].casos).map(([fk, f]) => `<tr><td>${fk}</td><td class="r num-c">${f.casos}</td><td class="r num-c">${mfsPct(f.cumple, f.casos)}</td><td class="r">${mfsPct(f.azar, f.casos)}</td></tr>`).join("")}</tbody></table></div></details></div></div>`;
+  // Bitácora
+  h += `<span class="lbl-sm">Bitácora sorteo por sorteo</span><div class="tbl-wrap"><table class="mfs-tbl"><thead><tr><th>Concurso</th><th>Participantes</th><th>Predicción</th><th>Ganadores</th><th>Lecturas</th><th class="r">Por número</th><th>Mejor boleto</th></tr></thead><tbody id="mfs-bit"></tbody></table></div>
+    <div class="list-head"><span class="hint" id="mfs-info"></span><div class="pager"><button class="btn" type="button" id="mfs-prev">‹ Más recientes</button><button class="btn" type="button" id="mfs-next">Anteriores ›</button></div></div>
+    <p class="hint">Lecturas: T = tabla completa, P = pareja, O = opuesto, F = final, Tx = texto. En naranja con ✓, se cumplió; en gris, no; tenue y punteado, no había regla. Mejor boleto: los aciertos del mejor boleto de cada jugador. Usa la interpretación provisional: participantes = ganadores del sorteo anterior; resultado = reducción de la suma de los ganadores. Tarda ${Math.round(performance.now() - t0)} ms en calcularse.</p>`;
+  out.innerHTML = h;
+  mfsBitacora();
+}
+function mfsBitacora() {
+  const S = MFS.res; if (!S) return;
+  const g = S.g, k = GAMES[g].k, pages = Math.max(1, Math.ceil(S.bit.length / MFS.size));
+  MFS.page = Math.min(MFS.page, pages - 1);
+  const ini = MFS.page * MFS.size, trozo = S.bit.slice(ini, ini + MFS.size);
+  const bolas = (arr, set) => `<span class="balls" data-tip="combo:${g}:${arr.join("-")}" tabindex="0">${arr.map((v) => `<span class="ball${set && set.has(v) ? " ok" : ""}">${hpad(v, g)}</span>`).join("")}</span>`;
+  $("mfs-bit").innerHTML = trozo.map((b) => {
+    const win = numsOf(b.next, g), set = new Set(win), sum = win.reduce((s, v) => s + v, 0);
+    const lects = MFS_LECT.map((l) => b.res[l.id] == null ? `<span class="mfs-na" title="${l.nombre}: sin regla">${l.corto}</span>` : `<span class="${b.res[l.id] ? "mfs-ok" : "mfs-no"}" title="${l.nombre}: ${b.res[l.id] ? "se cumplió" : "no se cumplió"}">${l.corto}${b.res[l.id] ? " ✓" : ""}</span>`).join("");
+    const mej = b.mejor ? `Morfeo <b>${b.mejor.morfeo.n}</b>${b.mejor.morfeo.adic ? " + adic." : ""}<br>Azar <b>${b.mejor.azar.n}</b>${b.mejor.azar.adic ? " + adic." : ""}` : "—";
+    return `<tr>
+      <td><b>#${b.next[0]}</b><br><span class="hint">${fechaHora(g, b.next)}</span></td>
+      <td>${bolas(b.part)}<br><span class="hint">${b.fila.con ? `${MF_NOMBRE[b.fila.r]} con ${b.fila.con}` : "sin 3, 6 o 9"}</span></td>
+      <td>${b.sumas ? `<div class="mf-set" style="margin:0">${mfChips(b.sumas)}</div><span class="hint">${b.combos.toLocaleString("es-MX")} combinaciones</span>` : `<span class="hint">sin regla</span>`}</td>
+      <td>${bolas(win)}<br><span class="hint">suma ${sum} → <b>${b.sw}</b></span></td>
+      <td>${lects}</td>
+      <td class="r num-c">${b.porNumHits == null ? "—" : `${b.porNumHits}/${k}`}</td>
+      <td><span class="hint">${mej}</span></td></tr>`;
+  }).join("");
+  $("mfs-info").textContent = `${(ini + 1).toLocaleString("es-MX")}–${Math.min(ini + MFS.size, S.bit.length).toLocaleString("es-MX")} de ${S.bit.length.toLocaleString("es-MX")} sorteos`;
+  $("mfs-prev").disabled = MFS.page === 0;
+  $("mfs-next").disabled = MFS.page >= pages - 1;
+}
+function tipMfs(x) {
+  const [tipo, y] = x.split(":"), S = MFS.res;
+  if (tipo !== "anio" || !S) return "";
+  const e = (S.anios.find((a) => a[0] === Number(y)) || [])[1]; if (!e) return "";
+  const dif = (100 * (e.cumple - e.azar)) / e.casos;
+  return `<div class="tt">${MFS_LECT.find((l) => l.id === S.lectura).nombre} · ${y}</div><dl>
+    <dt>Sorteo</dt><dd>${GAMES[S.g].name}</dd>
+    <dt>Sorteos con regla</dt><dd>${e.casos.toLocaleString("es-MX")}</dd>
+    <dt>Se cumplió</dt><dd><b>${e.cumple.toLocaleString("es-MX")}</b><br><span class="tip-sub">${mfsPct(e.cumple, e.casos)}</span></dd>
+    <dt>Esperado por azar</dt><dd>${e.azar.toLocaleString("es-MX", { maximumFractionDigits: 1 })}<br><span class="tip-sub">${mfsPct(e.azar, e.casos)}</span></dd>
+    <dt>Diferencia</dt><dd class="${dif >= 0 ? "up" : "down"}">${dif >= 0 ? "+" : "−"}${Math.abs(dif).toFixed(1)} pts</dd>
+    <dt>¿Es raro?</dt><dd>${insVeredicto(mfsZ(e))}</dd></dl>
+    <p class="tip-nota">En un solo año hay pocos sorteos: es normal que suba y baje.</p>`;
+}
+for (const [id, campo, num] of [["mfs-sorteo", "g"], ["mfs-periodo", "periodo"], ["mfs-boletos", "boletos", true], ["mfs-lectura", "lectura"]]) {
+  $(id).addEventListener("change", () => {
+    MFS[campo] = num ? Number($(id).value) : $(id).value; MFS.page = 0; tipHide();
+    $("mfs-salida").style.opacity = ".5"; // da tiempo a pintar «calculando» antes del cálculo
+    setTimeout(() => { mfsRender(); $("mfs-salida").style.opacity = ""; }, 30);
+  });
+}
+$("mfs-salida").addEventListener("click", (e) => {
+  if (e.target.id === "mfs-prev") { MFS.page = Math.max(0, MFS.page - 1); mfsBitacora(); }
+  if (e.target.id === "mfs-next") { MFS.page++; mfsBitacora(); }
+});
+$("mfs-pred").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-mfs-ver]"); if (!b) return;
+  $("mc-sorteo").value = b.dataset.mfsVer;
+  $("mf-fuente").value = "tabla";
+  $("mc-ultimo").click();
+  $("mf-calc").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 // MFESPACIO START
 /* Combinaciones sin orden ni repetición de `valores` (ascendentes) cuya suma reduce a una de `raices`.
@@ -3688,7 +3966,7 @@ function tipCombo(x) {
     </dl>
     <p class="tip-nota">Que una combinación ya haya salido no la hace más ni menos probable en el siguiente sorteo.</p>`;
 }
-const TIP_FN = { freq: (x) => tipFreq(Number(x)), prem: (x) => tipPrem(Number(x)), combo: (x) => tipCombo(x), ins: (x) => tipInsight(x) };
+const TIP_FN = { freq: (x) => tipFreq(Number(x)), prem: (x) => tipPrem(Number(x)), combo: (x) => tipCombo(x), ins: (x) => tipInsight(x), mfs: (x) => tipMfs(x) };
 const tipEl = document.createElement("div");
 tipEl.className = "tip"; tipEl.setAttribute("role", "tooltip"); tipEl.id = "tooltip";
 document.body.appendChild(tipEl);
@@ -3826,6 +4104,8 @@ function refreshAfterData() {
   if (!$("view-historico").hidden) { if (!histReady) { syncHistInputs(); histReady = true; } renderHist(); }
   if (!$("view-reglas").hidden) renderRules();
   if (!$("view-insights").hidden) renderInsights();
+  MFS.cache.clear(); MFS.res = null;
+  if (!$("view-morfeo").hidden) mfsRender();
   $("fab-filtros").hidden = $("view-historico").hidden || !rowsOf(H.game).length;
   if (space) renderList();
 }
